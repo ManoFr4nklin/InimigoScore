@@ -157,8 +157,14 @@ app.delete('/jogadores/:id', async (req, res) => {
 })
 
 // ── Partidas ───────────────────────────────────────────────
+// Data do dia no fuso do Brasil (o servidor roda em UTC; depois das 21h o UTC já é o dia seguinte)
+function dataBrasil() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
 app.post('/partidas', async (req, res) => {
-  const hoje   = new Date().toISOString().split('T')[0]
+  const enviada = req.body?.data
+  const hoje   = /^\d{4}-\d{2}-\d{2}$/.test(enviada ?? '') ? enviada : dataBrasil()
   const isTest = req.body?.is_test === true
   try {
     const { rows } = await pool.query(
@@ -276,6 +282,26 @@ async function statsDodia(data) {
     nota: Math.min(10, Math.max(0, parseFloat(p.nota_raw) || 6)),
   }))
 }
+
+// Lista das peladas reais (mais recentes primeiro) para a aba "Resultados anteriores"
+app.get('/dias', async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT p.data::text                           AS data,
+             COUNT(DISTINCT c.id)::int              AS confrontos,
+             COUNT(DISTINCT jc.fk_jogador)::int     AS jogadores,
+             BOOL_OR(p.encerrado_em IS NOT NULL)    AS encerrado
+      FROM partidas p
+      JOIN confrontos c                ON c.fk_partida    = p.id
+      LEFT JOIN jogadores_confronto jc ON jc.fk_confronto = c.id
+      WHERE p.is_test IS NOT TRUE
+      GROUP BY p.data
+      ORDER BY p.data DESC
+      LIMIT 30
+    `)
+    res.json(rows)
+  } catch (err) { res.status(500).json({ error: err.message }) }
+})
 
 app.get('/dia/:data', async (req, res) => {
   try {

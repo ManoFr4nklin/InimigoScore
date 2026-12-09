@@ -1,0 +1,246 @@
+.ant-titulo {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  letter-spacing: 1px;
+  color: var(--text-bright);
+}
+
+.ant-aviso {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Seletor de datas (rola na horizontal) */
+.ant-dias {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.ant-dia {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.ant-dia:hover { border-color: var(--text-dim); }
+.ant-dia.ativo { border-color: var(--accent); background: var(--accent-dim); }
+
+.ant-dia-data {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: var(--text-bright);
+}
+
+.ant-dia-status {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #f59e0b;
+}
+
+.ant-dia-status.ok { color: var(--accent); }
+
+/* Cabeçalho da pelada selecionada */
+.ant-resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.ant-resumo-data {
+  font-family: var(--font-heading);
+  font-size: 26px;
+  letter-spacing: 1px;
+  color: var(--text-bright);
+  line-height: 1.1;
+}
+
+.ant-resumo-info {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.ant-acoes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ant-btn {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ant-btn:hover:not(:disabled) { border-color: var(--text-dim); color: var(--text-bright); }
+.ant-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ant-btn-encerrar { color: #f59e0b; border-color: rgba(245, 158, 11, 0.4); }
+
+/* Destaques */
+.ant-destaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+}
+
+.ant-dest {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+
+.ant-dest span { grid-column: 1 / -1; font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.ant-dest b    { font-size: 14px; color: var(--text-bright); min-width: 0; }
+.ant-dest em   { font-style: normal; font-family: var(--font-heading); font-size: 20px; color: var(--accent); line-height: 1; align-self: center; }
+
+/* Ranking de times com coluna de pontos */
+.times-rank-table.com-pts .times-rank-header,
+.times-rank-table.com-pts .times-rank-row {
+  grid-template-columns: 32px 1fr 30px 30px 30px 30px 46px 38px;
+}
+
+.tr-pts {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--text-bright);
+  text-align: right;
+  letter-spacing: 1px;
+}
+
+/* Ranking completo de jogadores */
+.ant-rank {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.ant-rank-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 40px 26px 26px 26px 32px 30px;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ant-rank-row:last-child { border-bottom: none; }
+
+.ant-rank-header {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  background: var(--bg-input);
+}
+
+.ant-rank-header span:nth-child(n+3) { text-align: center; }
+
+.ant-rank-row.podio .ant-pos { color: #ffd600; }
+
+.ant-pos {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  color: var(--text-dim);
+}
+
+.ant-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ant-nome-txt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ant-nome .pos-badge { flex-shrink: 0; }
+
+.ant-nota {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--accent);
+  text-align: center;
+}
+
+.ant-num {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+}
+
+.ant-num.dim { color: var(--text-dim); }
+
+.ant-confrontos summary {
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 480px) {
+  .ant-resumo-data { font-size: 22px; }
+  .ant-rank-row {
+    grid-template-columns: 22px minmax(0, 1fr) 34px 20px 20px 20px 26px 24px;
+    gap: 4px;
+    padding: 8px 8px;
+  }
+  .ant-nome-txt { font-size: 13px; }
+  .ant-num      { font-size: 13px; }
+  .ant-nota     { font-size: 16px; }
+  .ant-nome .pos-badge { display: none; }
+
+  .times-rank-table.com-pts .times-rank-header,
+  .times-rank-table.com-pts .times-rank-row {
+    grid-template-columns: 24px 1fr 22px 22px 22px 22px 34px 28px;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .times-rank-table.com-pts .tr-jog,
+  .times-rank-table.com-pts .tr-vit,
+  .times-rank-table.com-pts .tr-emp,
+  .times-rank-table.com-pts .tr-der,
+  .times-rank-table.com-pts .tr-saldo { font-size: 13px; }
+  .times-rank-table.com-pts .tr-nome  { font-size: 13px; }
+  .tr-pts { font-size: 15px; }
+}

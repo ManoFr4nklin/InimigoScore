@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import './Jogadores.css'
 import { apiFetch } from '../api.js'
 import { enqueue, flushQueue, getQueueLength } from '../sync.js'
+import { dataLocal } from '../datas.js'
 
 const JOGADORES_CACHE = 'inis_jogadores_cache'
 
@@ -36,10 +37,6 @@ function getLabel(fp) {
   if (fp >= 60) return { text: 'MEDIANO', cls: 'medio' }
   if (fp >= 55) return { text: 'BAGRE',   cls: 'bagre' }
   return { text: 'INIMIGO', cls: 'inimigo' }
-}
-
-function dataHoje() {
-  return new Date().toISOString().split('T')[0]
 }
 
 function parseLoteNomes(texto) {
@@ -115,7 +112,7 @@ export default function Jogadores() {
   const carregarRankDia = useCallback(() => {
     setCarregandoDia(true)
     setEncerradoInfo(null)
-    apiFetch(`/dia/${dataHoje()}`)
+    apiFetch(`/dia/${dataLocal()}`)
       .then(res => res.json())
       .then(data => setRankDia(Array.isArray(data) ? data : []))
       .catch(() => setErro('Erro ao carregar ranking do dia.'))
@@ -129,10 +126,10 @@ export default function Jogadores() {
   }
 
   async function encerrarDia() {
-    if (!confirm(`Encerrar o dia ${dataHoje()} e atualizar o Firepower de todos?`)) return
+    if (!confirm(`Encerrar o dia ${dataLocal()} e atualizar o Firepower de todos?`)) return
     setEncerrando(true)
     try {
-      const res = await apiFetch(`/dia/${dataHoje()}/encerrar`, { method: 'POST' })
+      const res = await apiFetch(`/dia/${dataLocal()}/encerrar`, { method: 'POST' })
       const json = await res.json()
       if (!res.ok) return setErro(json.error || 'Erro ao encerrar o dia.')
       setEncerradoInfo(json)
@@ -380,7 +377,7 @@ export default function Jogadores() {
       {view === 'dia' && (
         <div className="dia-section">
           <div className="dia-header">
-            <span className="dia-data">{dataHoje()}</span>
+            <span className="dia-data">{dataLocal()}</span>
             <button
               className="btn-encerrar-dia"
               onClick={encerrarDia}

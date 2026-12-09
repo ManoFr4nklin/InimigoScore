@@ -54,6 +54,28 @@ async function statsDodia(data) {
   }))
 }
 
+// Lista das peladas reais (mais recentes primeiro) para a aba "Resultados anteriores"
+export async function listarDias(req, res) {
+  try {
+    const { rows } = await db.query(`
+      SELECT p.data::text                           AS data,
+             COUNT(DISTINCT c.id)::int              AS confrontos,
+             COUNT(DISTINCT jc.fk_jogador)::int     AS jogadores,
+             BOOL_OR(p.encerrado_em IS NOT NULL)    AS encerrado
+      FROM partidas p
+      JOIN confrontos c                ON c.fk_partida    = p.id
+      LEFT JOIN jogadores_confronto jc ON jc.fk_confronto = c.id
+      WHERE p.is_test IS NOT TRUE
+      GROUP BY p.data
+      ORDER BY p.data DESC
+      LIMIT 30
+    `)
+    res.json(rows)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+}
+
 export async function rankingDia(req, res) {
   try {
     const players = await statsDodia(req.params.data)

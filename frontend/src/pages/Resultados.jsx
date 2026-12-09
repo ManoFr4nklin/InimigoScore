@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react'
 import { apiFetch } from '../api.js'
 import { QUEUE_KEY } from '../sync.js'
+import { dataLocal } from '../datas.js'
 import './Resultados.css'
-
-function dataHoje() {
-  return new Date().toISOString().split('T')[0]
-}
 
 function getLabel(fp) {
   if (fp >= 90) return { text: 'CRAQUE',  cls: 'craque' }
@@ -119,7 +116,7 @@ export default function Resultados({ testMode = false }) {
   const [carregando,  setCarregando]  = useState(true)
   const [erro,        setErro]        = useState(null)
   const [offlineMode, setOfflineMode] = useState(null) // null | 'cache' | 'queue'
-  const data = dataHoje()
+  const data = dataLocal()
   const CACHE_KEY = `inis_resultados_${data}`
 
   function carregar() {
@@ -275,64 +272,64 @@ export default function Resultados({ testMode = false }) {
           {confrontos.length > 0 && (
             <>
               <div className="res-section-title">Confrontos</div>
-              <div className="confrontos-list">
-                {confrontos.map((c, i) => (
-                  <div key={i} className="confronto-card">
-                    <div className="conf-header">
-                      <div className="conf-placar">
-                        <span className={`conf-num${c.resultado === 'A' ? ' winner' : ''}`}>{c.placar_a}</span>
-                        <span className="conf-x">×</span>
-                        <span className={`conf-num${c.resultado === 'B' ? ' winner' : ''}`}>{c.placar_b}</span>
-                      </div>
-                      {c.resultado === 'EMPATE' && <span className="conf-empate">EMPATE</span>}
-                      <span className="conf-seq">#{c.sequencia}</span>
-                    </div>
-
-                    {(c.nome_time_a || c.nome_time_b) && (
-                      <div className="conf-nomes-times">
-                        <span>{c.nome_time_a}</span>
-                        <span className="conf-vs">vs</span>
-                        <span>{c.nome_time_b}</span>
-                      </div>
-                    )}
-
-                    <div className="conf-times">
-                      <div className="conf-time">
-                        {c.timeA.map((j, idx) => (
-                          <span key={idx} className="conf-player">
-                            {j.nome}
-                            {j.gols         > 0 && <span className="ev-gol">  ⚽×{j.gols}</span>}
-                            {j.assistencias > 0 && <span className="ev-ass">  🤝×{j.assistencias}</span>}
-                            {j.falhas       > 0 && <span className="ev-falha"> ⚠×{j.falhas}</span>}
-                            {j.desarmes     > 0 && <span className="ev-desarme"> ⚔×{j.desarmes}</span>}
-                            {j.faltas       > 0 && <span className="ev-falta"> 🦵×{j.faltas}</span>}
-                            {j.amarelos     > 0 && <span className="ev-amarelo"> 🟨×{j.amarelos}</span>}
-                            {j.vermelhos    > 0 && <span className="ev-vermelho"> 🟥×{j.vermelhos}</span>}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="conf-time">
-                        {c.timeB.map((j, idx) => (
-                          <span key={idx} className="conf-player">
-                            {j.nome}
-                            {j.gols         > 0 && <span className="ev-gol">  ⚽×{j.gols}</span>}
-                            {j.assistencias > 0 && <span className="ev-ass">  🤝×{j.assistencias}</span>}
-                            {j.falhas       > 0 && <span className="ev-falha"> ⚠×{j.falhas}</span>}
-                            {j.desarmes     > 0 && <span className="ev-desarme"> ⚔×{j.desarmes}</span>}
-                            {j.faltas       > 0 && <span className="ev-falta"> 🦵×{j.faltas}</span>}
-                            {j.amarelos     > 0 && <span className="ev-amarelo"> 🟨×{j.amarelos}</span>}
-                            {j.vermelhos    > 0 && <span className="ev-vermelho"> 🟥×{j.vermelhos}</span>}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <ConfrontosLista confrontos={confrontos} />
             </>
           )}
         </>
       )}
+    </div>
+  )
+}
+
+function EventosJogador({ j }) {
+  return (
+    <span className="conf-player">
+      {j.nome}
+      {j.gols         > 0 && <span className="ev-gol">  ⚽×{j.gols}</span>}
+      {j.assistencias > 0 && <span className="ev-ass">  🤝×{j.assistencias}</span>}
+      {j.falhas       > 0 && <span className="ev-falha"> ⚠×{j.falhas}</span>}
+      {j.desarmes     > 0 && <span className="ev-desarme"> ⚔×{j.desarmes}</span>}
+      {j.faltas       > 0 && <span className="ev-falta"> 🦵×{j.faltas}</span>}
+      {j.amarelos     > 0 && <span className="ev-amarelo"> 🟨×{j.amarelos}</span>}
+      {j.vermelhos    > 0 && <span className="ev-vermelho"> 🟥×{j.vermelhos}</span>}
+    </span>
+  )
+}
+
+// Lista de confrontos com os eventos de cada jogador (usada aqui e em Resultados anteriores)
+export function ConfrontosLista({ confrontos }) {
+  return (
+    <div className="confrontos-list">
+      {confrontos.map((c, i) => (
+        <div key={i} className="confronto-card">
+          <div className="conf-header">
+            <div className="conf-placar">
+              <span className={`conf-num${c.resultado === 'A' ? ' winner' : ''}`}>{c.placar_a}</span>
+              <span className="conf-x">×</span>
+              <span className={`conf-num${c.resultado === 'B' ? ' winner' : ''}`}>{c.placar_b}</span>
+            </div>
+            {c.resultado === 'EMPATE' && <span className="conf-empate">EMPATE</span>}
+            <span className="conf-seq">#{c.sequencia}</span>
+          </div>
+
+          {(c.nome_time_a || c.nome_time_b) && (
+            <div className="conf-nomes-times">
+              <span>{c.nome_time_a}</span>
+              <span className="conf-vs">vs</span>
+              <span>{c.nome_time_b}</span>
+            </div>
+          )}
+
+          <div className="conf-times">
+            <div className="conf-time">
+              {c.timeA.map((j, idx) => <EventosJogador key={idx} j={j} />)}
+            </div>
+            <div className="conf-time">
+              {c.timeB.map((j, idx) => <EventosJogador key={idx} j={j} />)}
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

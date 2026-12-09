@@ -2,8 +2,13 @@ import { useState, useEffect } from 'react'
 import './Partida.css'
 import { apiFetch } from '../api.js'
 import { enqueue, flushQueue, getQueueLength } from '../sync.js'
+import { dataLocal } from '../datas.js'
 
 const PARTIDA_STATE_KEY = 'inis_partida_state'
+
+// Diferença máxima de jogos entre o time que ficaria em quadra e o time da fila
+// com menos jogos. Ao atingir o teto, o vencedor sai mesmo ganhando.
+const TETO_DIFERENCA_JOGOS = 3
 
 function readSaved() {
   try { return JSON.parse(localStorage.getItem(PARTIDA_STATE_KEY)) ?? null }
@@ -19,8 +24,10 @@ function setStat(prev, jId, campo, val) {
   return { ...prev, [jId]: { ...curr, [campo]: Math.max(0, val) } }
 }
 
-export default function Partida({ times, setTimes, goleiros = [], testMode = false, setPage }) {
+export default function Partida({ times, setTimes, goleiros = [], testMode = false, abrirResultados }) {
   const [partidaId, setPartidaId]           = useState(() => readSaved()?.partidaId     ?? null)
+  const [partidaData, setPartidaData]       = useState(() => readSaved()?.partidaData   ?? null)
+  const [jogosTime, setJogosTime]           = useState(() => readSaved()?.jogosTime     ?? [0, 0, 0, 0])
   const [sequencia, setSequencia]           = useState(() => readSaved()?.sequencia     ?? 1)
   const [jogando, setJogando]               = useState(() => readSaved()?.jogando       ?? null)
   const [fila, setFila]                     = useState(() => readSaved()?.fila          ?? [])
@@ -53,11 +60,11 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
       return
     }
     localStorage.setItem(PARTIDA_STATE_KEY, JSON.stringify({
-      partidaId, sequencia, jogando, fila, stats,
-      goleirosAtivos, vitorias, totalVitorias, fase,
+      partidaId, partidaData, sequencia, jogando, fila, stats,
+      goleirosAtivos, vitorias, totalVitorias, jogosTime, fase,
       resultado, proximoJogando
     }))
-  }, [partidaId, sequencia, jogando, fila, stats, goleirosAtivos, vitorias, totalVitorias, fase, resultado, proximoJogando])
+  }, [partidaId, partidaData, sequencia, jogando, fila, stats, goleirosAtivos, vitorias, totalVitorias, jogosTime, fase, resultado, proximoJogando])
 
   // ─── TELA: Resumo do encerramento (top5 / piores5 com gols e assistências) ──
   if (resumoFinal) {
@@ -106,7 +113,7 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
 
           <button
             className="btn-proximo"
-            onClick={() => { setResumoFinal(null); setPage?.('resultados') }}
+            onClick={() => { setResumoFinal(null); abrirResultados?.(resumoFinal.data) }}
           >
             VER RESULTADOS COMPLETOS →
           </button>
@@ -175,12 +182,15 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
   // ─── Iniciar ───────────────────────────────────────────────────────────────
   async function iniciar() {
     if (iniciando.length !== 2) return
+    // A pelada fica presa à data em que começou, mesmo que termine depois da meia-noite
+    const dia = partidaData ?? dataLocal()
+    setPartidaData(dia)
     let pId = partidaId
     if (!pId) {
       try {
         const res = await apiFetch('/partidas', {
           method: 'POST',
-          body: JSON.stringify({ is_test: testMode })
+          body: JSON.stringify({ data: dia, is_test: testMode })
         })
         const d   = await res.json()
         pId = d.id
@@ -202,16 +212,15 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
     const currentGoleiros = { ...goleirosAtivos }
     const [iA, iB]        = jogando
     const novasVit        = [...vitorias]
-    let novoJogando, novaFila, msg, sairIdxs, entrarIdxs, resDB
+    const novosJogos      = [...jogosTime]
+    novosJogos[iA] += 1; novosJogos[iB] += 1
+    let fica = null, saem, msg, resDB
 
     if (vencedorSlot === null) {
-      resDB       = 'EMPATE'
-      novoJogando = [fila[0], fila[1]]
-      novaFila    = [iA, iB]
+      resDB = 'EMPATE'
       novasVit[iA] = 0; novasVit[iB] = 0
-      sairIdxs    = [iA, iB]
-      entrarIdxs  = [fila[0], fila[1]]
-      msg         = 'Empate! Ambos os times saem.'
+      saem  = [iA, iB]
+      msg   = 'Empate! Ambos os times saem.'
     } else {
       const vIdx = vencedorSlot === 0 ? iA : iB
       const pIdx = vencedorSlot === 0 ? iB : iA
@@ -220,22 +229,33 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
       novasVit[pIdx]  = 0
       setTotalVitorias(prev => { const n = [...prev]; n[vIdx]++; return n })
 
+      const menosJogosFila = Math.min(...fila.map(i => novosJogos[i]))
       if (novasVit[vIdx] >= 2) {
         novasVit[vIdx] = 0
-        novoJogando    = [fila[0], fila[1]]
-        novaFila       = [pIdx, vIdx]
-        sairIdxs       = [vIdx, pIdx]
-        entrarIdxs     = [fila[0], fila[1]]
-        msg            = `${times[vIdx].nome} ganhou 2 seguidas! Ambos saem.`
+        saem = [pIdx, vIdx]
+        msg  = `${times[vIdx].nome} ganhou 2 seguidas! Ambos saem.`
+      } else if (novosJogos[vIdx] - menosJogosFila >= TETO_DIFERENCA_JOGOS) {
+        // Teto de diferença: o vencedor já jogou demais em relação a quem espera
+        novasVit[vIdx] = 0
+        saem = [pIdx, vIdx]
+        msg  = `${times[vIdx].nome} venceu, mas já tem ${novosJogos[vIdx] - menosJogosFila} jogos a mais que a fila. Ambos saem.`
       } else {
-        novoJogando = [vIdx, fila[0]]
-        novaFila    = [fila[1], pIdx]
-        sairIdxs    = [pIdx]
-        entrarIdxs  = [fila[0]]
-        msg         = `${times[vIdx].nome} venceu!`
+        fica = vIdx
+        saem = [pIdx]
+        msg  = `${times[vIdx].nome} venceu!`
       }
     }
 
+    // Quem entra: os times da fila com menos jogos (empate → quem está há mais tempo na fila)
+    const vagas       = fica === null ? 2 : 1
+    const entrarIdxs  = [...fila]
+      .sort((a, b) => novosJogos[a] - novosJogos[b] || fila.indexOf(a) - fila.indexOf(b))
+      .slice(0, vagas)
+    const novoJogando = fica === null ? entrarIdxs : [fica, entrarIdxs[0]]
+    const novaFila    = [...fila.filter(i => !entrarIdxs.includes(i)), ...saem]
+    const sairIdxs    = saem
+
+    setJogosTime(novosJogos)
     setResultado({ msg, sairIdxs, entrarIdxs, novoJogando, novaFila, novasVit, placarFinal })
     setProximoJogando(novoJogando)
     setFase('resultado')
@@ -271,7 +291,7 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
 
   async function salvar(placarFinal, resDB, currentStats, currentGoleiros) {
     const [iA, iB]      = jogando
-    const today         = new Date().toISOString().split('T')[0]
+    const today         = partidaData ?? dataLocal()
     const confrontoData = {
       sequencia,
       placar_a:    placarFinal[0],
@@ -320,7 +340,11 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
   // ─── Próximo confronto ─────────────────────────────────────────────────────
   function proximo() {
     const { novasVit } = resultado
-    const novaFila = [0, 1, 2, 3].filter(i => !proximoJogando.includes(i))
+    // Mantém a ordem da fila calculada no resultado (antes ela era reordenada por índice,
+    // o que favorecia sempre os primeiros times). Se houve troca manual, quem foi tirado
+    // da quadra entra no fim da fila.
+    const ordem    = [...resultado.novaFila, ...resultado.novoJogando, ...times.map((_, i) => i)]
+    const novaFila = ordem.filter((i, k) => !proximoJogando.includes(i) && ordem.indexOf(i) === k)
     setJogando(proximoJogando)
     setFila(novaFila)
     setVitorias(novasVit)
@@ -345,9 +369,9 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
   function limparEstadoPartida() {
     localStorage.removeItem(PARTIDA_STATE_KEY)
     setTimes(null)
-    setPartidaId(null); setSequencia(1); setJogando(null); setFila([])
+    setPartidaId(null); setPartidaData(null); setSequencia(1); setJogando(null); setFila([])
     setStats({}); setGoleirosAtivos({ 0: null, 1: null })
-    setVitorias([0, 0, 0, 0]); setTotalVitorias([0, 0, 0, 0])
+    setVitorias([0, 0, 0, 0]); setTotalVitorias([0, 0, 0, 0]); setJogosTime([0, 0, 0, 0])
     setFase('inicio'); setIniciando([])
   }
 
@@ -365,12 +389,15 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
     await flushQueue()
     setSyncPending(getQueueLength() > 0)
 
-    const today = new Date().toISOString().split('T')[0]
-    let resumo = null
+    // Usa a data em que a pelada começou, não a de agora
+    const dia = partidaData ?? dataLocal()
+    let resumo = null, erroMsg = null
     try {
-      const res = await apiFetch(`/dia/${today}/encerrar`, { method: 'POST' })
-      if (res.ok) resumo = await res.json()
-    } catch { /* offline ou sem partidas do dia — segue sem resumo */ }
+      const res = await apiFetch(`/dia/${dia}/encerrar`, { method: 'POST' })
+      const json = await res.json().catch(() => ({}))
+      if (res.ok) resumo = json
+      else erroMsg = json.error
+    } catch { erroMsg = 'Sem conexão.' }
 
     limparEstadoPartida()
     setEncerrando(false)
@@ -378,7 +405,8 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
     if (resumo?.jogadores?.length) {
       setResumoFinal(resumo)
     } else {
-      setPage?.('resultados')
+      if (erroMsg) alert(`Não foi possível encerrar agora (${erroMsg}). Dá para encerrar depois pela aba Anteriores.`)
+      abrirResultados?.(dia)
     }
   }
 
@@ -460,9 +488,9 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
                     onClick={() => toggleProximoTime(i)}
                   >
                     <span className="proximo-card-nome" style={{ color: t.cor }}>{t.nome}</span>
-                    {totalVitorias[i] > 0 && (
-                      <span className="proximo-card-vit">{totalVitorias[i]}V</span>
-                    )}
+                    <span className="proximo-card-vit">
+                      {jogosTime[i]}J{totalVitorias[i] > 0 ? ` · ${totalVitorias[i]}V` : ''}
+                    </span>
                     <span className="proximo-card-status">{sel ? '▶ JOGA' : 'fila'}</span>
                   </div>
                 )
@@ -592,7 +620,7 @@ export default function Partida({ times, setTimes, goleiros = [], testMode = fal
             <span className="fila-label">Na fila:</span>
             {fila.map(i => (
               <span key={i} className="fila-chip" style={{ color: times[i].cor, borderColor: times[i].cor + '55' }}>
-                {times[i].nome}{totalVitorias[i] > 0 ? ` · ${totalVitorias[i]}V` : ''}
+                {times[i].nome} · {jogosTime[i]}J{totalVitorias[i] > 0 ? ` · ${totalVitorias[i]}V` : ''}
               </span>
             ))}
           </div>

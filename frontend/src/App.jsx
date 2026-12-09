@@ -7,12 +7,14 @@ import Jogadores from './pages/Jogadores'
 import Sorteio from './pages/Sorteio'
 import Partida from './pages/Partida'
 import Resultados from './pages/Resultados'
+import ResultadosAnteriores from './pages/ResultadosAnteriores'
 
 const PAGES = [
   { id: 'jogadores',  label: 'Jogadores' },
   { id: 'sorteio',   label: 'Sorteio' },
   { id: 'partida',   label: 'Partida' },
   { id: 'resultados', label: 'Resultados' },
+  { id: 'anteriores', label: 'Anteriores' },
 ]
 
 const TIMES_KEY    = 'inis_times'
@@ -34,6 +36,13 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem(GOLEIROS_KEY)) || [] } catch { return [] }
   })
   const [testMode, setTestMode]   = useState(false)
+  const [dataAnteriores, setDataAnteriores] = useState(null)
+
+  // Abre "Resultados anteriores" já na pelada de uma data (ex.: logo após encerrar)
+  function abrirResultados(data) {
+    if (data) setDataAnteriores(data)
+    setPage('anteriores')
+  }
 
   // Global flush on reconnect — covers any page the user is on
   useEffect(() => {
@@ -112,9 +121,10 @@ export default function App() {
         {page === 'jogadores'  && <Jogadores />}
         {page === 'sorteio'   && <Sorteio setTimes={setTimes} setGoleiros={setGoleiros} setPage={setPage} />}
         <div style={{ display: page === 'partida' ? 'block' : 'none' }}>
-          <Partida times={times} setTimes={setTimes} goleiros={goleiros} testMode={testMode} setPage={setPage} />
+          <Partida times={times} setTimes={setTimes} goleiros={goleiros} testMode={testMode} abrirResultados={abrirResultados} />
         </div>
         {page === 'resultados' && <Resultados testMode={testMode} />}
+        {page === 'anteriores' && <ResultadosAnteriores dataInicial={dataAnteriores} />}
       </main>
     </div>
   )

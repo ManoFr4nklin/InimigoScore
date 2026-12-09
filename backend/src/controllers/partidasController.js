@@ -1,7 +1,13 @@
 import db from '../database/db.js'
 
+// Data do dia no fuso do Brasil (depois das 21h o UTC já é o dia seguinte)
+function dataBrasil() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
 export async function criarPartida(req, res) {
-  const hoje   = new Date().toISOString().split('T')[0]
+  const enviada = req.body?.data
+  const hoje   = /^\d{4}-\d{2}-\d{2}$/.test(enviada ?? '') ? enviada : dataBrasil()
   const isTest = req.body?.is_test === true
   try {
     const { rows } = await db.query(

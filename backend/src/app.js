@@ -6,6 +6,7 @@ import authRoutes    from './routes/auth.js'
 import jogadoresRoutes from './routes/jogadores.js'
 import partidasRoutes  from './routes/partidas.js'
 import diaRoutes       from './routes/dia.js'
+import { listarDias }  from './controllers/diaController.js'
 
 const app = express()
 
@@ -48,5 +49,6 @@ app.use((req, res, next) => {
 app.use('/jogadores', jogadoresRoutes)
 app.use('/partidas',  partidasRoutes)
 app.use('/dia',       diaRoutes)
+app.get('/dias',      listarDias)
 
 export default app
