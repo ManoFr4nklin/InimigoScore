@@ -1,4 +1,4 @@
-const CACHE = 'inimigoscore-v2'
+const CACHE = 'inimigoscore-v3'
 
 self.addEventListener('install', e => {
   self.skipWaiting()
@@ -27,6 +27,22 @@ self.addEventListener('fetch', e => {
 
   // Fontes externas: ignora (Cross-Origin complexo)
   if (url.origin !== self.location.origin) return
+
+  // Navegação (HTML): rede primeiro, para que um deploy novo apareça na hora.
+  // O cache só é usado offline.
+  if (request.mode === 'navigate') {
+    e.respondWith(
+      caches.open(CACHE).then(cache =>
+        fetch(request).then(res => {
+          if (res.ok) cache.put('/', res.clone())
+          return res
+        }).catch(async () =>
+          (await cache.match('/')) || new Response('Offline', { status: 503 })
+        )
+      )
+    )
+    return
+  }
 
   e.respondWith(
     caches.open(CACHE).then(async cache => {
